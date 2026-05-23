@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div>
+                        <h2>FoodPOS</h2>
+                        <p>Punto de Venta</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item active"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details">
+                        <h4 id="userName">Usuario</h4>
+                        <p>Administrador</p>
+                    </div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="top-bar">
+                <h1 class="page-title">Dashboard</h1>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+            <div class="content-pane" id="dashboardContent">
+                <!-- Contenido dinámico del dashboard -->
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            const stats = Cashier.getStats();
+            const status = Cashier.getStatus();
+            const recentSales = Cashier.getTransactions(5);
+
+            const html = `
+                <div class="grid-3">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                        <div class="stat-value">${Utils.formatMoney(stats.totalSales)}</div>
+                        <div class="stat-label">Ventas Totales</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+                        <div class="stat-value">${stats.totalTransactions}</div>
+                        <div class="stat-label">Transacciones</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-chart-simple"></i></div>
+                        <div class="stat-value">${Utils.formatMoney(stats.averageTicket)}</div>
+                        <div class="stat-label">Ticket Promedio</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Estado de Caja</h3>
+                        <span class="badge ${status.isOpen ? 'badge-success' : 'badge-danger'}">
+                            <i class="fas ${status.isOpen ? 'fa-check-circle' : 'fa-lock'}"></i>
+                            ${status.isOpen ? 'Caja Abierta' : 'Caja Cerrada'}
+                        </span>
+                    </div>
+                    ${status.isOpen ? `
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div><strong>Monto Apertura:</strong><br>${Utils.formatMoney(status.openingAmount)}</div>
+                            <div><strong>Fondo Actual:</strong><br>${Utils.formatMoney(stats.currentFunds)}</div>
+                            <div><strong>Usuario:</strong><br>${status.openingUser || 'N/A'}</div>
+                        </div>
+                    ` : '<p style="color: var(--gray);">No hay una caja abierta.</p>'}
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Últimas Ventas</h3></div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Hora</th><th>Productos</th><th>Total</th><th>Pago</th></tr>
+                            </thead>
+                            <tbody>
+                                ${recentSales.length > 0 ? recentSales.map(sale => `
+                                    <tr>
+                                        <td>${Utils.formatTime(sale.timestamp)}</td>
+                                        <td>${sale.items.map(i => i.name).join(', ').slice(0, 40)}</td>
+                                        <td>${Utils.formatMoney(sale.total)}</td>
+                                        <td>${sale.paymentMethod === 'cash' ? '💵 Efectivo' : sale.paymentMethod === 'card' ? '💳 Tarjeta' : '🏦 Transferencia'}</td>
+                                    </tr>
+                                `).join('') : '<tr><td colspan="4">No hay ventas registradas</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            document.getElementById('dashboardContent').innerHTML = html;
+        });
+    </script>
+</body>
+</html>

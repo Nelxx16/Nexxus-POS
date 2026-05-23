@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apertura de Caja | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div id="app">
+        <div class="intro-modal-overlay">
+            <div class="intro-modal-card">
+                <div class="intro-header">
+                    <div class="welcome-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h2 id="welcomeMsg">¡Hola!</h2>
+                    <p>Estamos listos para ayudarte a vender más</p>
+                </div>
+                <div class="intro-body">
+                    <div class="monto-card">
+                        <div class="monto-label">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            <span>Monto inicial de apertura</span>
+                        </div>
+                        <div class="monto-input-wrapper">
+                            <span class="monto-symbol">$</span>
+                            <input type="number" id="introMonto" placeholder="0.00" value="1500" step="100">
+                        </div>
+                        <div class="monto-suggestions">
+                            <span class="suggestion-chip" data-value="500">$500</span>
+                            <span class="suggestion-chip" data-value="1000">$1,000</span>
+                            <span class="suggestion-chip primary" data-value="1500">$1,500</span>
+                            <span class="suggestion-chip" data-value="2000">$2,000</span>
+                            <span class="suggestion-chip" data-value="5000">$5,000</span>
+                        </div>
+                    </div>
+                    
+                    <button class="btn-open-cashier" id="confirmIntroBtn">
+                        <span>Abrir caja y empezar a vender</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    
+                    <div class="intro-footer">
+                        <i class="fas fa-shield-alt"></i> Este monto será el fondo inicial de tu caja
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = Auth.checkSession();
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            document.getElementById('welcomeMsg').textContent = `¡Hola, ${Auth.currentUser.name}!`;
+
+            document.querySelectorAll('.suggestion-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.getElementById('introMonto').value = chip.dataset.value;
+                });
+            });
+
+            document.getElementById('confirmIntroBtn').addEventListener('click', () => {
+                const amount = parseFloat(document.getElementById('introMonto').value);
+                if (isNaN(amount) || amount <= 0) {
+                    Utils.showToast('Ingresa un monto válido para abrir la caja', 'error');
+                    return;
+                }
+                
+                try {
+                    Cashier.openCashier(amount, Auth.currentUser.name);
+                    Utils.showToast(`✨ Caja abierta con ${Utils.formatMoney(amount)}`, 'success');
+                    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+                } catch (error) {
+                    Utils.showToast(error.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

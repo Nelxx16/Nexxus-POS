@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Registros | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        * { box-sizing: border-box; }
+        
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+        }
+
+        .app-container { display: flex; width: 100vw; height: 100vh; }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            padding: 15px 25px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .content-pane {
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .registros-container { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .tabs-header { 
+            display: flex; 
+            gap: 10px; 
+            background: white; 
+            padding: 8px; 
+            border-radius: var(--radius-lg); 
+            box-shadow: var(--shadow-sm); 
+            flex-shrink: 0; 
+        }
+        
+        .tab-btn { 
+            padding: 10px 18px; 
+            border: none; 
+            background: transparent; 
+            border-radius: var(--radius-md); 
+            cursor: pointer; 
+            font-weight: 600; 
+            color: var(--gray); 
+            transition: var(--transition); 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            font-size: 0.85rem;
+        }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); }
+        
+        .tab-content { 
+            display: none; 
+            height: 100%;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease;
+        }
+        .tab-content.active { display: flex; flex-direction: column; gap: 15px; }
+
+        /* Layouts de Registro */
+        .registry-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 320px; 
+            gap: 15px; 
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        /* Contenedor de Formulario con Color Diferenciado */
+        .form-card { 
+            background: #ffffff; 
+            border-radius: var(--radius-lg); 
+            padding: 25px; 
+            box-shadow: var(--shadow-sm); 
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #edf2f7;
+            position: relative;
+        }
+        
+        /* Fondo sutil para diferenciar el área de registro */
+        .form-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, rgba(248, 250, 252, 0.5) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .modern-form { 
+            position: relative;
+            z-index: 1;
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-group label { font-size: 0.7rem; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-group input, .form-group select { 
+            padding: 12px; 
+            border: 1px solid #e2e8f0; 
+            border-radius: var(--radius-md); 
+            outline: none; 
+            font-size: 0.9rem;
+            background: #fcfdfe;
+            transition: var(--transition);
+        }
+        .form-group input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.05); }
+
+        .action-buttons { 
+            position: relative;
+            z-index: 1;
+            display: flex; 
+            gap: 12px; 
+            margin-top: 20px; 
+            padding-top: 20px; 
+            border-top: 1px solid #edf2f7;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Botones FoodPOS Premium */
+        .btn-pos { 
+            padding: 12px 24px; 
+            border-radius: var(--radius-md); 
+            font-weight: 700; 
+            cursor: pointer; 
+            border: none; 
+            transition: var(--transition); 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            font-size: 0.85rem;
+        }
+        .btn-pos-new { background: #f1f5f9; color: var(--primary); }
+        .btn-pos-save { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); }
+        .btn-pos-delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }
+        .btn-pos:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+        /* Tabla con Scroll Interno */
+        .table-container-fixed {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid #edf2f7;
+        }
+        
+        .table-scroll { flex: 1; overflow-y: auto; }
+        .table-pos { width: 100%; border-collapse: collapse; }
+        .table-pos th { 
+            position: sticky; top: 0; background: #f8fafc; z-index: 10;
+            text-align: left; padding: 15px; font-size: 0.7rem; text-transform: uppercase; color: var(--gray); font-weight: 700;
+            border-bottom: 2px solid #edf2f7;
+        }
+        .table-pos td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; color: #334155; }
+        .table-pos tr:hover td { background: #fcfdfe; }
+
+        .search-container-compact {
+            flex-shrink: 0;
+            position: relative;
+            margin-bottom: 10px;
+        }
+        .search-container-compact i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--gray-light); }
+        .search-container-compact input { 
+            width: 100%; padding: 12px 15px 12px 45px; border-radius: 30px; border: 1px solid #e2e8f0; outline: none; font-size: 0.9rem;
+            box-shadow: var(--shadow-sm); transition: var(--transition);
+        }
+        .search-container-compact input:focus { border-color: var(--primary); box-shadow: var(--shadow-md); }
+
+        /* Módulo de Usuarios Premium */
+        .user-card-container {
+            max-width: 700px;
+            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .user-header-info {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 25px;
+            border-radius: var(--radius-lg);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: var(--shadow-md);
+        }
+        .user-icon-large {
+            width: 60px; height: 60px; background: rgba(255,255,255,0.2); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+        }
+
+        .checkbox-custom { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #475569; }
+        .checkbox-custom input { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div><h2>FoodPOS</h2><p>Punto de Venta</p></div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item active"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details"><h4 id="userName">Usuario</h4><p>Administrador</p></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <a href="admin.html" style="color: var(--gray);"><i class="fas fa-arrow-left"></i></a>
+                    <h1 class="page-title" style="font-size: 1.2rem; font-weight: 700; color: #1e293b;">Registros del Sistema</h1>
+                </div>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+
+            <div class="content-pane">
+                <div class="registros-container">
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="productos"><i class="fas fa-bottle-water"></i> Productos</button>
+                        <button class="tab-btn" data-tab="clientes"><i class="fas fa-users"></i> Clientes</button>
+                        <button class="tab-btn" data-tab="proveedores"><i class="fas fa-truck"></i> Proveedores</button>
+                        <button class="tab-btn" data-tab="categorias"><i class="fas fa-tags"></i> Categorías</button>
+                        <button class="tab-btn" data-tab="usuarios"><i class="fas fa-user-shield"></i> Usuarios</button>
+                    </div>
+
+                    <!-- TAB PRODUCTOS -->
+                    <div class="tab-content active" id="productos">
+                        <div class="search-container-compact">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Buscar por nombre, código, categoría o proveedor...">
+                        </div>
+                        <div class="registry-grid">
+                            <div class="form-card">
+                                <div class="modern-form">
+                                    <div class="form-group"><label>Código</label><input type="text" id="prodCode" placeholder="000000"></div>
+                                    <div class="form-group full-width"><label>Nombre del Producto</label><input type="text" id="prodName" placeholder="Ej. Coca Cola 500ml"></div>
+                                    <div class="form-group"><label>Categoría</label><select id="prodCat"><option>Bebidas</option><option>Comidas</option></select></div>
+                                    <div class="form-group"><label>Proveedor</label><select id="prodProv"><option>General</option></select></div>
+                                    <div class="form-group"><label>Costo</label><input type="number" id="prodCost" placeholder="0.00"></div>
+                                    <div class="form-group"><label>Precio</label><input type="number" id="prodPrice" placeholder="0.00"></div>
+                                    <div class="form-group"><label>Stock Actual</label><input type="number" id="prodStock" value="0"></div>
+                                    <div class="form-group"><label>Stock Mínimo</label><input type="number" id="prodMin" value="5"></div>
+                                    <div class="form-group checkbox-custom"><input type="checkbox" id="isInv" checked> <label>Inventariable</label></div>
+                                    <div class="form-group checkbox-custom"><input type="checkbox" id="isAct" checked> <label>Activo</label></div>
+                                    <div class="form-group full-width"><label>URL de Imagen</label><input type="text" id="prodImg" placeholder="https://..."></div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn-pos btn-pos-new"><i class="fas fa-file"></i> Nuevo</button>
+                                    <button class="btn-pos btn-pos-save"><i class="fas fa-save"></i> Guardar</button>
+                                    <button class="btn-pos btn-pos-delete"><i class="fas fa-trash"></i> Eliminar</button>
+                                </div>
+                            </div>
+                            <div class="table-container-fixed">
+                                <div class="table-scroll">
+                                    <table class="table-pos">
+                                        <thead><tr><th>Nombre</th><th>Stock</th><th>Precio</th><th>Estado</th></tr></thead>
+                                        <tbody><tr><td>Producto Ejemplo</td><td>10</td><td>$100.00</td><td><span style="color:#16a34a; font-weight:700;">Activo</span></td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB CLIENTES -->
+                    <div class="tab-content" id="clientes">
+                        <div class="search-container-compact">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Buscar cliente por nombre o teléfono...">
+                        </div>
+                        <div class="registry-grid">
+                            <div class="table-container-fixed">
+                                <div class="table-scroll">
+                                    <table class="table-pos">
+                                        <thead><tr><th>Nombre</th><th>Teléfono</th><th>Estado</th></tr></thead>
+                                        <tbody><tr><td>Cliente Ejemplo</td><td>555-0123</td><td><span style="color:#16a34a; font-weight:700;">Activo</span></td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="form-card">
+                                <div class="modern-form">
+                                    <div class="form-group full-width"><label>Nombre Completo</label><input type="text" id="cliName" placeholder="Nombre del cliente"></div>
+                                    <div class="form-group"><label>Teléfono</label><input type="text" id="cliPhone" placeholder="Ej. 555-0123"></div>
+                                    <div class="form-group"><label>Correo</label><input type="email" id="cliEmail" placeholder="correo@ejemplo.com"></div>
+                                    <div class="form-group full-width"><label>Dirección</label><input type="text" id="cliDir" placeholder="Calle, Ciudad..."></div>
+                                    <div class="form-group"><label>Límite de Crédito</label><input type="number" id="cliLimit" placeholder="0.00"></div>
+                                    <div class="form-group checkbox-custom"><input type="checkbox" id="cliAct" checked> <label>Activo</label></div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn-pos btn-pos-save"><i class="fas fa-save"></i> Guardar</button>
+                                    <button class="btn-pos btn-pos-delete"><i class="fas fa-trash"></i> Eliminar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB PROVEEDORES -->
+                    <div class="tab-content" id="proveedores">
+                        <div class="search-container-compact">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Buscar proveedor por nombre o RNC...">
+                        </div>
+                        <div class="registry-grid">
+                            <div class="table-container-fixed">
+                                <div class="table-scroll">
+                                    <table class="table-pos">
+                                        <thead><tr><th>Nombre</th><th>RNC</th><th>Estado</th></tr></thead>
+                                        <tbody><tr><td>Proveedor Ejemplo</td><td>123456789</td><td><span style="color:#16a34a; font-weight:700;">Activo</span></td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="form-card">
+                                <div class="modern-form">
+                                    <div class="form-group full-width"><label>Nombre de la Empresa</label><input type="text" id="provName" placeholder="Nombre del proveedor"></div>
+                                    <div class="form-group"><label>RNC</label><input type="text" id="provRnc" placeholder="000-00000-0"></div>
+                                    <div class="form-group"><label>Teléfono</label><input type="text" id="provPhone" placeholder="Ej. 555-0123"></div>
+                                    <div class="form-group full-width"><label>Correo</label><input type="email" id="provEmail" placeholder="proveedor@empresa.com"></div>
+                                    <div class="form-group checkbox-custom"><input type="checkbox" id="provAct" checked> <label>Activo</label></div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn-pos btn-pos-save"><i class="fas fa-save"></i> Guardar</button>
+                                    <button class="btn-pos btn-pos-delete"><i class="fas fa-trash"></i> Eliminar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB CATEGORÍAS -->
+                    <div class="tab-content" id="categorias">
+                        <div class="registry-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="table-container-fixed">
+                                <div class="table-scroll">
+                                    <table class="table-pos">
+                                        <thead><tr><th>ID</th><th>Nombre</th><th>Estado</th></tr></thead>
+                                        <tbody><tr><td>1</td><td>General</td><td><span style="color:#16a34a; font-weight:700;">Activo</span></td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="form-card">
+                                <div class="modern-form">
+                                    <div class="form-group full-width"><label>Nombre de Categoría</label><input type="text" id="catName" placeholder="Ej. Bebidas"></div>
+                                    <div class="form-group checkbox-custom"><input type="checkbox" id="catAct" checked> <label>Activo</label></div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn-pos btn-pos-save"><i class="fas fa-save"></i> Guardar</button>
+                                    <button class="btn-pos btn-pos-delete"><i class="fas fa-trash"></i> Eliminar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB USUARIOS PREMIUM -->
+                    <div class="tab-content" id="usuarios">
+                        <div class="user-card-container">
+                            <div class="user-header-info">
+                                <div class="user-icon-large"><i class="fas fa-user-shield"></i></div>
+                                <div>
+                                    <h2 style="margin:0; font-size:1.4rem;">Gestión de Usuarios</h2>
+                                    <p style="margin:5px 0 0 0; opacity:0.9; font-size:0.9rem;">Configura los accesos y roles del personal</p>
+                                </div>
+                            </div>
+                            <div class="form-card">
+                                <div class="modern-form">
+                                    <div class="form-group full-width" style="background:#f8fafc; padding:15px; border-radius:12px; border:1px dashed #cbd5e1; margin-bottom:10px;">
+                                        <label><i class="fas fa-search"></i> Seleccionar Usuario para Editar</label>
+                                        <div style="display:flex; gap:10px; margin-top:8px;">
+                                            <select id="userSelect" style="flex:1;"><option>Nuevo Usuario</option></select>
+                                            <button class="btn-pos btn-pos-new" style="padding:8px 15px;"><i class="fas fa-sync-alt"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="form-group"><label>Nombre Completo</label><input type="text" id="userFullName" placeholder="Ej. Juan Pérez"></div>
+                                    <div class="form-group"><label>Usuario / Login</label><input type="text" id="userLogin" placeholder="Ej. jperez"></div>
+                                    <div class="form-group">
+                                        <label>Rol del Sistema</label>
+                                        <select id="userRol">
+                                            <option>Cajero</option>
+                                            <option>Administrador</option>
+                                            <option>Supervisor</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group checkbox-custom" style="justify-content:center; margin-top:25px;">
+                                        <input type="checkbox" id="userAct" checked> 
+                                        <label>Usuario Activo</label>
+                                    </div>
+                                    <div class="form-group"><label>Contraseña</label><input type="password" id="userPass" placeholder="••••••••"></div>
+                                    <div class="form-group"><label>Confirmar Contraseña</label><input type="password" id="userPassConfirm" placeholder="••••••••"></div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn-pos btn-pos-save"><i class="fas fa-save"></i> Guardar Usuario</button>
+                                    <button class="btn-pos btn-pos-delete"><i class="fas fa-trash"></i> Eliminar</button>
+                                    <button class="btn-pos btn-pos-new"><i class="fas fa-eraser"></i> Limpiar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script src="js/sales.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.tab).classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

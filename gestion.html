@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .gestion-container { animation: fadeIn 0.4s ease; }
+        
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .mini-stat-card {
+            background: var(--white);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+        }
+
+        .mini-stat-card:hover { transform: scale(1.03); box-shadow: var(--shadow-md); }
+        .mini-stat-label { font-size: 0.75rem; color: var(--gray); text-transform: uppercase; font-weight: 700; }
+        .mini-stat-value { font-size: 1.5rem; font-weight: 800; color: var(--dark); margin-top: 5px; }
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .management-card {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .management-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .action-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .action-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: var(--light);
+            border-radius: var(--radius-md);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .action-item:hover {
+            background: white;
+            box-shadow: var(--shadow-sm);
+            transform: translateX(5px);
+            border-left: 3px solid var(--primary);
+        }
+
+        .action-info { display: flex; align-items: center; gap: 15px; }
+        .action-icon { width: 40px; height: 40px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--primary); }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px; width: 18px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .nav-item { text-decoration: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div><h2>FoodPOS</h2><p>Punto de Venta</p></div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item active"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details"><h4 id="userName">Usuario</h4><p>Administrador</p></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <a href="admin.html" style="color: var(--gray);"><i class="fas fa-arrow-left"></i></a>
+                    <h1 class="page-title">Gestión Operativa</h1>
+                </div>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+
+            <div class="content-pane">
+                <div class="gestion-container">
+                    <div class="stats-overview">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-label">Ventas Hoy</div>
+                            <div class="mini-stat-value" id="statVentas">$0.00</div>
+                        </div>
+                        <div class="mini-stat-card" style="border-left-color: var(--secondary);">
+                            <div class="mini-stat-label">Transacciones</div>
+                            <div class="mini-stat-value" id="statTrans">0</div>
+                        </div>
+                        <div class="mini-stat-card" style="border-left-color: var(--success);">
+                            <div class="mini-stat-label">Stock Crítico</div>
+                            <div class="mini-stat-value" id="statStock">0</div>
+                        </div>
+                    </div>
+
+                    <div class="management-grid">
+                        <div class="management-card">
+                            <h3><i class="fas fa-sync-alt"></i> Sincronización y Datos</h3>
+                            <div class="action-list">
+                                <div class="action-item" onclick="simulateAction('Sincronizando con la nube...')">
+                                    <div class="action-info">
+                                        <div class="action-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                                        <div><strong>Sincronizar Nube</strong><p style="font-size: 0.7rem; color: var(--gray);">Última: hace 5 min</p></div>
+                                    </div>
+                                    <i class="fas fa-chevron-right" style="color: var(--gray-light);"></i>
+                                </div>
+                                <div class="action-item" onclick="simulateAction('Generando respaldo local...')">
+                                    <div class="action-info">
+                                        <div class="action-icon"><i class="fas fa-database"></i></div>
+                                        <div><strong>Backup Local</strong><p style="font-size: 0.7rem; color: var(--gray);">Descargar copia de seguridad</p></div>
+                                    </div>
+                                    <i class="fas fa-download" style="color: var(--gray-light);"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="management-card">
+                            <h3><i class="fas fa-sliders-h"></i> Preferencias Rápidas</h3>
+                            <div class="action-list">
+                                <div class="action-item">
+                                    <div class="action-info">
+                                        <div class="action-icon"><i class="fas fa-print"></i></div>
+                                        <div><strong>Impresión Automática</strong><p style="font-size: 0.7rem; color: var(--gray);">Imprimir ticket al cobrar</p></div>
+                                    </div>
+                                    <label class="toggle-switch"><input type="checkbox" checked><span class="slider"></span></label>
+                                </div>
+                                <div class="action-item">
+                                    <div class="action-info">
+                                        <div class="action-icon"><i class="fas fa-bell"></i></div>
+                                        <div><strong>Alertas de Stock</strong><p style="font-size: 0.7rem; color: var(--gray);">Notificar cuando falte producto</p></div>
+                                    </div>
+                                    <label class="toggle-switch"><input type="checkbox" checked><span class="slider"></span></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script src="js/sales.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            // Cargar estadísticas reales
+            const stats = Cashier.getStats();
+            document.getElementById('statVentas').textContent = Utils.formatMoney(stats.totalSales || 0);
+            document.getElementById('statTrans').textContent = stats.totalTransactions || 0;
+            document.getElementById('statStock').textContent = Inventory.getProducts().filter(p => p.stock <= 5).length;
+        });
+
+        function simulateAction(msg) {
+            Utils.showToast(msg, 'info');
+            setTimeout(() => {
+                Utils.showToast('Operación completada con éxito', 'success');
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

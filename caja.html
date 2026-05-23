@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caja | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div><h2>FoodPOS</h2><p>Punto de Venta</p></div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item active"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details"><h4 id="userName">Usuario</h4><p>Administrador</p></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="top-bar">
+                <h1 class="page-title">Gestión de Caja</h1>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+            <div class="content-pane" id="cashierContent">
+                <!-- Contenido dinámico de caja -->
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            const renderCashier = () => {
+                const status = Cashier.getStatus();
+                const container = document.getElementById('cashierContent');
+
+                if (status.isOpen) {
+                    const stats = Cashier.getStats();
+                    container.innerHTML = `
+                        <div class="card">
+                            <div class="card-header">
+                                <h2><i class="fas fa-cash-register"></i> Estado de Caja</h2>
+                                <button class="btn-danger-modern" id="closeCashierBtn"><i class="fas fa-lock"></i> Cerrar Caja</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                                <div><strong>Monto Apertura:</strong><br>${Utils.formatMoney(status.openingAmount)}</div>
+                                <div><strong>Fecha Apertura:</strong><br>${Utils.formatDate(status.openingDate)}</div>
+                                <div><strong>Usuario:</strong><br>${status.openingUser || 'N/A'}</div>
+                                <div><strong>Ventas Acumuladas:</strong><br>${Utils.formatMoney(stats.totalSales)}</div>
+                                <div><strong>Total en Caja:</strong><br>${Utils.formatMoney(stats.currentFunds)}</div>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('closeCashierBtn').addEventListener('click', () => {
+                        if (confirm('¿Estás seguro de cerrar la caja?')) {
+                            try {
+                                const closing = Cashier.closeCashier();
+                                Utils.showToast(`✅ Caja cerrada. Total ventas: ${Utils.formatMoney(closing.totalSales)}`, 'success');
+                                renderCashier();
+                            } catch (error) {
+                                Utils.showToast(error.message, 'error');
+                            }
+                        }
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="card" style="text-align: center; max-width: 550px; margin: 0 auto;">
+                            <div style="margin-bottom: 24px;"><i class="fas fa-door-open" style="font-size: 4rem; color: var(--warning);"></i></div>
+                            <h2 style="margin-bottom: 12px;">Apertura de Caja</h2>
+                            <p style="color: var(--gray); margin-bottom: 28px;">No hay una caja abierta. Ingresa el monto inicial para comenzar a operar.</p>
+                            <div class="monto-card" style="margin-bottom: 28px;">
+                                <div class="monto-label"><i class="fas fa-dollar-sign"></i><span>Monto inicial</span></div>
+                                <div class="monto-input-wrapper">
+                                    <span class="monto-symbol">$</span>
+                                    <input type="number" id="openingAmount" placeholder="0.00" value="1500" step="100">
+                                </div>
+                                <div class="monto-suggestions" style="margin-top: 16px;">
+                                    <span class="suggestion-chip" data-value="500">$500</span>
+                                    <span class="suggestion-chip" data-value="1000">$1,000</span>
+                                    <span class="suggestion-chip primary" data-value="1500">$1,500</span>
+                                    <span class="suggestion-chip" data-value="2000">$2,000</span>
+                                    <span class="suggestion-chip" data-value="5000">$5,000</span>
+                                </div>
+                            </div>
+                            <button class="btn-open-cashier" id="openCashierBtn" style="width: 100%;">
+                                <i class="fas fa-cash-register"></i><span>Abrir caja y comenzar</span><i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    `;
+                    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+                        chip.addEventListener('click', () => {
+                            document.getElementById('openingAmount').value = chip.dataset.value;
+                        });
+                    });
+                    document.getElementById('openCashierBtn').addEventListener('click', () => {
+                        const amount = parseFloat(document.getElementById('openingAmount').value);
+                        if (isNaN(amount) || amount <= 0) {
+                            Utils.showToast('Ingresa un monto válido', 'error');
+                            return;
+                        }
+                        try {
+                            Cashier.openCashier(amount, Auth.currentUser.name);
+                            Utils.showToast(`✨ Caja abierta con ${Utils.formatMoney(amount)}`, 'success');
+                            renderCashier();
+                        } catch (error) {
+                            Utils.showToast(error.message, 'error');
+                        }
+                    });
+                }
+            };
+            renderCashier();
+        });
+    </script>
+</body>
+</html>

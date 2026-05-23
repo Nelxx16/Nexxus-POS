@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ventas | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        /* Forzar que el body no tenga scroll */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-content {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 0 !important;
+        }
+
+        .top-bar {
+            flex-shrink: 0;
+            padding: 10px 25px;
+        }
+
+        .content-pane {
+            flex: 1;
+            min-height: 0;
+            padding: 0 25px 10px 25px !important;
+            overflow: hidden;
+        }
+
+        .sales-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* 1. Sección Búsqueda (AHORA ARRIBA) */
+        .vender-card {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 15px 25px;
+            box-shadow: var(--shadow-sm);
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            align-items: end;
+            flex-shrink: 0;
+        }
+
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        .input-group label { font-size: 0.7rem; font-weight: 700; color: var(--gray); text-transform: uppercase; }
+        .input-group input, .input-group select { padding: 10px 15px; border: 1px solid #e2e8f0; border-radius: var(--radius-md); font-size: 0.9rem; outline: none; }
+
+        /* 2. Grid Principal (Productos y Carrito) - EN MEDIO */
+        .main-sales-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 15px;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .products-panel, .cart-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 15px;
+            box-shadow: var(--shadow-sm);
+            min-height: 0;
+        }
+
+        .products-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            padding-right: 5px;
+        }
+
+        /* Controles dentro del Carrito (ABAJO DEL CARRITO) */
+        .cart-footer-controls {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #f1f5f9;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .btn-add-modern {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            height: 40px;
+        }
+
+        /* Footer de Ventas (ABAJO) */
+        .sales-footer {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 10px 25px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .total-amount { font-size: 2.2rem; font-weight: 800; color: var(--primary); }
+        .btn-cobrar { background: #22c55e; color: white; border: none; padding: 12px 35px; border-radius: var(--radius-md); font-size: 1.1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+
+        /* Estilos de tabla y tarjetas */
+        .cart-table-container { flex: 1; overflow-y: auto; border: 1px solid #f1f5f9; border-radius: var(--radius-md); }
+        .cart-table { width: 100%; border-collapse: collapse; }
+        .cart-table th { position: sticky; top: 0; background: #f8fafc; padding: 10px; text-align: left; font-size: 0.75rem; color: var(--gray); border-bottom: 1px solid #f1f5f9; z-index: 10; }
+        .cart-table td { padding: 10px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+        
+        .product-item-card { background: var(--light); border-radius: var(--radius-md); padding: 10px; cursor: pointer; transition: var(--transition); border: 1px solid transparent; }
+        .product-item-card:hover { background: white; border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+        /* Botones Premium del Carrito */
+        .cart-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn-premium {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 10px 5px;
+            font-weight: 700;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: var(--shadow-sm);
+            text-decoration: none !important;
+        }
+
+        .btn-premium i { font-size: 1rem; }
+        .btn-premium:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: var(--shadow-md); }
+        .btn-discount { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+        .btn-invoice { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .btn-history { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-clear { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        
+        .nav-item { text-decoration: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div><h2>FoodPOS</h2><p>Punto de Venta</p></div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item active"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details"><h4 id="userName">Usuario</h4><p>Administrador</p></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="top-bar">
+                <h1 class="page-title">Punto de Venta</h1>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+            
+            <div class="content-pane">
+                <div class="sales-container">
+                    <!-- 1. Sección Búsqueda (ARRIBA) -->
+                    <div class="vender-card">
+                        <div class="input-group">
+                            <label>Código / Nombre</label>
+                            <input type="text" id="quickSearch" placeholder="Escribe código o nombre del producto...">
+                        </div>
+                        <div class="input-group">
+                            <label>Cantidad</label>
+                            <input type="number" id="quickQty" value="1" min="1">
+                        </div>
+                    </div>
+
+                    <!-- 2. Grid Principal (Productos y Carrito) - EN MEDIO -->
+                    <div class="main-sales-grid">
+                        <div class="products-panel">
+                            <div class="card-header" style="padding: 0; margin-bottom: 10px;">
+                                <h3><i class="fas fa-utensils"></i> Productos</h3>
+                            </div>
+                            <div class="search-box" style="position:relative; margin-bottom:10px;">
+                                <i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--gray);"></i>
+                                <input type="text" id="productSearch" placeholder="Filtrar productos..." style="width:100%; padding:10px 10px 10px 35px; border-radius:30px; border:1px solid #e2e8f0; outline:none;">
+                            </div>
+                            <div class="products-scroll" id="productGrid"></div>
+                        </div>
+
+                        <div class="cart-panel">
+                            <div class="card-header" style="padding: 0; margin-bottom: 10px;">
+                                <h3><i class="fas fa-shopping-cart"></i> Carrito</h3>
+                            </div>
+                            
+                            <!-- Botones Premium -->
+                            <div class="cart-actions-grid">
+                                <button class="btn-premium btn-discount" id="applyDiscountBtn"><i class="fas fa-percent"></i><span>Desc.</span></button>
+                                <button class="btn-premium btn-invoice" id="printInvoiceBtn"><i class="fas fa-print"></i><span>Fact.</span></button>
+                                <button class="btn-premium btn-history" id="reprintLastBtn"><i class="fas fa-history"></i><span>Últ.</span></button>
+                                <button class="btn-premium btn-clear" id="clearCartBtn"><i class="fas fa-trash"></i><span>Limp.</span></button>
+                            </div>
+
+                            <div class="cart-table-container">
+                                <table class="cart-table">
+                                    <thead><tr><th>Producto</th><th>Precio</th><th>Cant.</th><th>Subtotal</th><th></th></tr></thead>
+                                    <tbody id="cartItems"></tbody>
+                                </table>
+                            </div>
+
+                            <!-- Controles de Venta (DENTRO DEL CARRITO ABAJO) -->
+                            <div class="cart-footer-controls">
+                                <div class="input-group">
+                                    <label>Tipo</label>
+                                    <select id="saleType"><option value="contado">Contado</option><option value="credito">Crédito</option></select>
+                                </div>
+                                <div class="input-group">
+                                    <label>Pago</label>
+                                    <select id="paymentMethod"><option value="cash">Efectivo</option><option value="card">Tarjeta</option></select>
+                                </div>
+                                <button class="btn-add-modern" id="quickAddBtn"><i class="fas fa-plus-circle"></i> Añadir</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Footer de Ventas - ABAJO -->
+                    <div class="sales-footer">
+                        <div style="display:flex; align-items:baseline; gap:15px;">
+                            <span style="font-size:1.1rem; font-weight:600; color:var(--gray);">Total:</span>
+                            <span class="total-amount" id="cartTotal">$0.00</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:20px;">
+                            <div class="items-count" id="itemsCount">0 ítems</div>
+                            <button class="btn-cobrar" id="checkoutBtn"><i class="fas fa-cash-register"></i> Cobrar (F2)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cashier.js"></script>
+    <script src="js/sales.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            if (!Cashier.getStatus().isOpen) { window.location.href = 'apertura.html'; return; }
+            
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            let currentSearch = '';
+            let discount = 0;
+
+            const renderProducts = () => {
+                const grid = document.getElementById('productGrid');
+                const filtered = Inventory.getProducts().filter(p => p.active !== false && p.name.toLowerCase().includes(currentSearch.toLowerCase()));
+                grid.innerHTML = filtered.map(p => `
+                    <div class="product-item-card" onclick="addToCart('${p.id}')">
+                        <div style="font-weight:600; font-size:0.8rem;">${p.name}</div>
+                        <div style="color:var(--primary); font-weight:700;">${Utils.formatMoney(p.price)}</div>
+                        <div style="font-size:0.65rem; color:var(--gray);">Stock: ${p.stock}</div>
+                    </div>
+                `).join('');
+            };
+
+            window.addToCart = (id, qty = 1) => {
+                const product = Inventory.getProduct(id);
+                if (product) {
+                    if (product.stock < qty) { Utils.showToast('Stock insuficiente', 'error'); return; }
+                    for(let i=0; i<qty; i++) Sales.addToCart(product);
+                    renderCart();
+                    Utils.showToast(`Añadido: ${product.name}`, 'success');
+                }
+            };
+
+            const renderCart = () => {
+                const container = document.getElementById('cartItems');
+                container.innerHTML = Sales.cart.map((item, index) => `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${Utils.formatMoney(item.price)}</td>
+                        <td>${item.quantity}</td>
+                        <td style="font-weight:700;">${Utils.formatMoney(item.price * item.quantity)}</td>
+                        <td><button onclick="removeFromCart(${index})" style="border:none; background:none; color:var(--danger); cursor:pointer;"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--gray); padding:20px;">Vacío</td></tr>';
+                
+                let total = Math.max(0, Sales.getTotal() - discount);
+                document.getElementById('cartTotal').textContent = Utils.formatMoney(total);
+                document.getElementById('itemsCount').textContent = `${Sales.getItemCount()} ítems`;
+            };
+
+            window.removeFromCart = (index) => { Sales.removeFromCart(Sales.cart[index].id); renderCart(); };
+
+            document.getElementById('clearCartBtn').addEventListener('click', () => { if(confirm('¿Vaciar?')) { Sales.clearCart(); discount = 0; renderCart(); } });
+            document.getElementById('applyDiscountBtn').addEventListener('click', () => {
+                const amount = prompt('Descuento ($):', discount);
+                if(amount !== null) { discount = parseFloat(amount) || 0; renderCart(); }
+            });
+
+            document.getElementById('quickSearch').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const product = Inventory.getProducts().find(p => p.id === e.target.value || p.name.toLowerCase() === e.target.value.toLowerCase());
+                    if (product) { addToCart(product.id, parseInt(document.getElementById('quickQty').value) || 1); e.target.value = ''; }
+                }
+            });
+
+            document.getElementById('quickAddBtn').addEventListener('click', () => {
+                const product = Inventory.getProducts().find(p => p.id === document.getElementById('quickSearch').value || p.name.toLowerCase() === document.getElementById('quickSearch').value.toLowerCase());
+                if (product) { addToCart(product.id, parseInt(document.getElementById('quickQty').value) || 1); document.getElementById('quickSearch').value = ''; }
+            });
+
+            document.getElementById('productSearch').addEventListener('input', (e) => { currentSearch = e.target.value; renderProducts(); });
+            document.getElementById('checkoutBtn').addEventListener('click', () => {
+                if (Sales.cart.length === 0) return;
+                Sales.processSale(document.getElementById('paymentMethod').value, Math.max(0, Sales.getTotal() - discount));
+                Utils.showToast('Venta exitosa', 'success');
+                discount = 0; renderProducts(); renderCart();
+            });
+
+            renderProducts();
+            renderCart();
+        });
+    </script>
+</body>
+</html>

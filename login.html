@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div id="app">
+        <div class="login-wrapper">
+            <div class="login-card">
+                <div class="login-header">
+                    <div class="login-icon">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <h1>FoodPOS</h1>
+                    <p>Sistema de Punto de Venta para Restaurantes</p>
+                </div>
+                <div class="login-input">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="loginUser" placeholder="Usuario" value="admin">
+                </div>
+                <div class="login-input">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="loginPass" placeholder="Contraseña" value="admin123">
+                </div>
+                <button class="login-btn" id="loginBtn">
+                    <i class="fas fa-arrow-right-to-bracket"></i>
+                    Ingresar al Sistema
+                </button>
+                <div class="login-footer">
+                    <i class="fas fa-info-circle"></i> Demo: cualquier usuario/contraseña
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginBtn = document.getElementById('loginBtn');
+            const loginUser = document.getElementById('loginUser');
+            const loginPass = document.getElementById('loginPass');
+
+            const handleLogin = async () => {
+                const username = loginUser.value;
+                const password = loginPass.value;
+                
+                if (!username || !password) {
+                    Utils.showToast('Ingresa usuario y contraseña', 'error');
+                    return;
+                }
+                
+                try {
+                    await Auth.login(username, password);
+                    Utils.showToast(`Bienvenido, ${username}!`, 'success');
+                    
+                    // Redirigir según el estado de la caja
+                    // Nota: Cashier debe estar cargado o disponible globalmente
+                    window.location.href = 'apertura.html';
+                } catch (error) {
+                    Utils.showToast(error.message, 'error');
+                }
+            };
+
+            loginBtn.addEventListener('click', handleLogin);
+            [loginUser, loginPass].forEach(input => {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') handleLogin();
+                });
+            });
+        });
+    </script>
+</body>
+</html>

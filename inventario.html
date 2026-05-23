@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario | FoodPOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .inventory-filters{margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--light);}.filter-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;}.filter-search{flex:2;min-width:200px;position:relative;}.filter-search i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--gray);}.filter-search input{width:100%;padding:12px 16px 12px 44px;border:2px solid #e2e8f0;border-radius:40px;font-size:.9rem;transition:var(--transition);}.filter-search input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,0.1);}.filter-buttons{display:flex;flex-wrap:wrap;gap:16px;align-items:center;}.filter-checkbox{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem;color:var(--gray);}.filter-checkbox input{width:18px;height:18px;cursor:pointer;accent-color:var(--primary);}.filter-lowstock{display:flex;align-items:center;gap:8px;background:var(--light);padding:6px 12px;border-radius:40px;font-size:.85rem;}.filter-lowstock input{width:70px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:30px;text-align:center;}.inventory-table{width:100%;border-collapse:collapse;}.inventory-table th{text-align:left;padding:14px 12px;background:var(--light);font-weight:600;color:var(--gray-dark);font-size:.85rem;}.inventory-table td{padding:14px 12px;border-bottom:1px solid rgba(0,0,0,0.05);color:var(--gray);}.inventory-table tr:hover td{background:var(--light);}.stock-low{color:var(--warning);font-weight:600;}.stock-zero{color:var(--danger);font-weight:700;}.inventory-footer{margin-top:24px;padding-top:20px;border-top:1px solid var(--light);}.footer-stats{display:flex;flex-wrap:wrap;gap:32px;justify-content:flex-end;font-size:.9rem;}.footer-stats span{display:flex;align-items:center;gap:8px;color:var(--gray);}.footer-stats strong{color:var(--dark);font-size:1.1rem;}@media (max-width:768px){.filter-row{flex-direction:column;align-items:stretch;}.filter-buttons{flex-wrap:wrap;}.footer-stats{flex-direction:column;gap:12px;align-items:flex-start;}}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-utensils"></i></div>
+                    <div><h2>FoodPOS</h2><p>Punto de Venta</p></div>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item"><i class="fas fa-store"></i><span>Inicio</span></a>
+                <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+                <a href="caja.html" class="nav-item"><i class="fas fa-cash-register"></i><span>Caja</span></a>
+                <a href="inventario.html" class="nav-item active"><i class="fas fa-boxes"></i><span>Inventario</span></a>
+                <a href="historial.html" class="nav-item"><i class="fas fa-history"></i><span>Historial</span></a>
+                <a href="admin.html" class="nav-item"><i class="fas fa-cog"></i><span>Administración</span></a>
+            </nav>
+            <div class="user-section">
+                <div class="user-info">
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-details"><h4 id="userName">Usuario</h4><p>Administrador</p></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="top-bar">
+                <h1 class="page-title">Reporte de Inventario</h1>
+                <div class="date-badge"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            </div>
+            <div class="content-pane">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-boxes"></i> Listado de Productos</h2>
+                    </div>
+                    <div class="inventory-filters">
+                        <div class="filter-row">
+                            <div class="filter-search">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="inventorySearch" placeholder="Buscar por nombre o código" autocomplete="off">
+                            </div>
+                            <div class="filter-buttons">
+                                <label class="filter-checkbox"><input type="checkbox" id="onlyActive" checked> Solo activos</label>
+                                <label class="filter-checkbox"><input type="checkbox" id="onlyInventory"> Solo inventariables</label>
+                                <div class="filter-lowstock"><span>Bajo stock ≤</span><input type="number" id="lowStockThreshold" placeholder="Umbral" step="1" min="0" style="width: 80px;"></div>
+                                <button class="btn-outline-modern" id="clearFiltersBtn" style="padding: 6px 16px;"><i class="fas fa-eraser"></i> Limpiar</button>
+                                <button class="btn-modern" id="applyFiltersBtn" style="padding: 6px 20px;"><i class="fas fa-check"></i> Aplicar</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr><th>Código</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Valorizado</th><th>Estado</th></tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                <!-- Datos dinámicos -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="inventory-footer">
+                        <div class="footer-stats">
+                            <span><i class="fas fa-list"></i> Resultados: <strong id="resultsCount">0 items</strong></span>
+                            <span><i class="fas fa-cubes"></i> Unidades: <strong id="totalUnits">0.00</strong></span>
+                            <span><i class="fas fa-dollar-sign"></i> Total valorizado: <strong id="totalValue">$0.00</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/sales.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.checkSession()) { window.location.href = 'login.html'; return; }
+            document.getElementById('userName').textContent = Auth.currentUser.name;
+            document.getElementById('currentDate').textContent = Utils.getTodayString();
+            document.getElementById('logoutBtn').addEventListener('click', () => { Auth.logout(); window.location.href = 'login.html'; });
+
+            const products = Inventory.getProducts();
+            const renderTable = () => {
+                const searchTerm = document.getElementById('inventorySearch').value.toLowerCase();
+                const onlyActive = document.getElementById('onlyActive').checked;
+                const onlyInventory = document.getElementById('onlyInventory').checked;
+                const threshold = parseFloat(document.getElementById('lowStockThreshold').value);
+
+                let filtered = products.filter(p => {
+                    const matchesSearch = p.name.toLowerCase().includes(searchTerm) || p.id.toLowerCase().includes(searchTerm);
+                    const matchesActive = !onlyActive || p.active !== false;
+                    const matchesInventory = !onlyInventory || p.inventariable !== false;
+                    const matchesStock = isNaN(threshold) || p.stock <= threshold;
+                    return matchesSearch && matchesActive && matchesInventory && matchesStock;
+                });
+
+                const tbody = document.getElementById('inventoryTableBody');
+                tbody.innerHTML = filtered.map(p => `
+                    <tr>
+                        <td><code>${p.id}</code></td>
+                        <td><strong>${p.name}</strong></td>
+                        <td>${Utils.formatMoney(p.price)}</td>
+                        <td class="${p.stock <= 5 ? 'stock-low' : p.stock === 0 ? 'stock-zero' : ''}">${p.stock.toFixed(2)}</td>
+                        <td>${Utils.formatMoney(p.price * p.stock)}</td>
+                        <td><span class="badge ${p.active !== false ? 'badge-success' : 'badge-danger'}">${p.active !== false ? 'Activo' : 'Inactivo'}</span></td>
+                    </tr>
+                `).join('') || '<tr><td colspan="6" style="text-align: center; padding: 48px;">No se encontraron productos</td></tr>';
+
+                document.getElementById('resultsCount').textContent = `${filtered.length} items`;
+                document.getElementById('totalUnits').textContent = filtered.reduce((sum, p) => sum + p.stock, 0).toFixed(2);
+                document.getElementById('totalValue').textContent = Utils.formatMoney(filtered.reduce((sum, p) => sum + (p.price * p.stock), 0));
+            };
+
+            document.getElementById('applyFiltersBtn').addEventListener('click', renderTable);
+            document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+                document.getElementById('inventorySearch').value = '';
+                document.getElementById('onlyActive').checked = true;
+                document.getElementById('onlyInventory').checked = false;
+                document.getElementById('lowStockThreshold').value = '';
+                renderTable();
+            });
+            renderTable();
+        });
+    </script>
+</body>
+</html>
